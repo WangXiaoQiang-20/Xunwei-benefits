@@ -2,6 +2,7 @@ package com.xunwei.benefits.modules.order.controller;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.xunwei.benefits.common.log.LogUtil;
+import com.xunwei.benefits.modules.order.dto.ResendSmsRequest;
 import com.xunwei.common.result.ApiResponse;
 import com.xunwei.benefits.common.dto.CreateOrderRequest;
 import com.xunwei.benefits.common.enums.ChannelStatusEnum;
@@ -84,9 +85,8 @@ public class OrderController {
      * 补发短信。
      */
     @PostMapping("/resendSms")
-    public ApiResponse<Void> resendSms(@RequestBody JSONObject param) {
-        log.info("补发短信 sn={}", param.getString("outTradeSn"));
-        return orderService.resendSms(param.getString("outTradeSn"));
+    public ApiResponse<Void> resendSms(@RequestBody ResendSmsRequest param) {
+        return orderService.resendSms(param.getOutTradeSn());
     }
 
 
