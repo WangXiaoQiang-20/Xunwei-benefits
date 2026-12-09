@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.order.mapper.TppSpeadInfoMapper">
+
+    <select id="selectAvailableBySku" resultType="com.xunwei.benefits.modules.order.entity.TppSpeadInfo">
+        SELECT id, sku_sn, sku_name, spread_id, stock_num, create_time, update_time, is_delete
+        FROM ali_spead_info
+        WHERE sku_sn = #{skuSn}
+          AND stock_num - 1 &gt; 0
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <update id="deductStock">
+        UPDATE ali_spead_info
+        SET stock_num = stock_num - 1,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND stock_num &gt; 0
+    </update>
+
+</mapper>

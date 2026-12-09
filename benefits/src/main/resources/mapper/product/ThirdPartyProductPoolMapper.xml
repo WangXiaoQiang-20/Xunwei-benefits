@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.product.mapper.ThirdPartyProductPoolMapper">
+
+    <select id="selectEnabled" resultType="com.xunwei.benefits.modules.product.entity.ThirdPartyProductPool">
+        SELECT id, channel_id, sku_code, sku_name, total_stock, used_stock, remaining_stock,
+               status, create_time, update_time
+        FROM third_party_product_pool
+        WHERE channel_id = #{channelId}
+          AND sku_code = #{skuCode}
+          AND status = 1
+        LIMIT 1
+    </select>
+
+    <update id="deductStock">
+        UPDATE third_party_product_pool
+        SET used_stock = used_stock + #{quantity},
+            remaining_stock = remaining_stock - #{quantity},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND remaining_stock &gt;= #{quantity}
+    </update>
+
+</mapper>

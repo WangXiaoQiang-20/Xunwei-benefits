@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.order.mapper.OrderItemMapper">
+
+    <sql id="Base_Column_List">
+        id, out_trade_sn, out_trade_date, sub_out_trade_sn, channel_id, sku_sn, sku_name,
+        partner, mobile, recharge_account, recharge_account_name, coupon, send_time, expire_time,
+        status, incom_amount, amount, create_time, update_time, is_delete
+    </sql>
+
+    <select id="selectByOutTradeSn" resultType="com.xunwei.benefits.modules.order.entity.OrderItem">
+        SELECT <include refid="Base_Column_List"/>
+        FROM order_item
+        WHERE out_trade_sn = #{outTradeSn}
+        <if test="channelId != null">
+            AND channel_id = #{channelId}
+        </if>
+        <if test="subOutTradeSn != null and subOutTradeSn != ''">
+            AND sub_out_trade_sn = #{subOutTradeSn}
+        </if>
+    </select>
+
+    <select id="selectBySubOutTradeSn" resultType="com.xunwei.benefits.modules.order.entity.OrderItem">
+        SELECT <include refid="Base_Column_List"/>
+        FROM order_item
+        WHERE sub_out_trade_sn = #{subOutTradeSn}
+        LIMIT 1
+    </select>
+
+    <update id="updateCoupon">
+        UPDATE order_item
+        SET coupon = #{coupon},
+            status = #{status},
+            send_time = #{sendTime},
+            expire_time = #{expireTime},
+            update_time = NOW()
+        WHERE out_trade_sn = #{outTradeSn}
+          AND sub_out_trade_sn = #{subOutTradeSn}
+    </update>
+
+    <update id="updateStatusByOutBizId">
+        UPDATE order_item
+        SET status = #{status},
+            update_time = NOW()
+        WHERE sub_out_trade_sn = #{outBizId}
+          AND coupon = #{voucherId}
+    </update>
+
+</mapper>

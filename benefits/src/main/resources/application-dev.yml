@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    dynamic:
+      datasource:
+        master:
+          druid:
+            # 本地开发打开 SQL 日志，直接写在配置文件里比改代码方便
+            filters: stat
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+benefits:
+  mq:
+    enabled: false
+
+logging:
+  level:
+    com.xunwei.benefits: debug
+    com.xunwei.benefits.modules: debug
+
+sms-template:
+  signature:
+    yjf:
+      name: "【易积分】"
+      codes:
+        success: 10001
+        no-account: 10002
+        tpp-over-limit: 10003
+        dm-new-account: 10004
+    zjyjf:
+      name: "【浙江易积分科技有限公司】"
+      codes:
+        success: 20001
+        no-account: 20002
+        tpp-over-limit: 20003
+        dm-new-account: 20004

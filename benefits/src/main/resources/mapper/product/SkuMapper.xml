@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.product.mapper.SkuMapper">
+
+    <select id="selectChannelSku" resultType="com.xunwei.benefits.common.vo.ChannelSkuVo">
+        SELECT p.channel_no,
+               s.sku_code AS sku,
+               s.sku_name,
+               s.sku_type,
+               s.status,
+               s.sms_switch,
+               c.sms_signature
+        FROM sku s
+        JOIN product_sku ps ON ps.sku_id = s.id
+        JOIN product p ON p.id = ps.product_id
+        JOIN channel c ON c.channel_no = p.channel_no
+        WHERE s.sku_code = #{channelItem}
+          AND p.channel_no = #{channelId}
+        LIMIT 1
+    </select>
+
+    <select id="selectDeliveryItems" resultType="com.xunwei.benefits.common.vo.SkuItemVo">
+        SELECT sii.id,
+               sii.item_code AS sku_sn,
+               sii.item_name AS sku_name,
+               sii.status,
+               si.quantity AS count,
+               #{channelSkuId} AS channel_sku_id,
+               sii.item_source AS partner,
+               s.sale_price AS price,
+               s.cost_price
+        FROM sku s
+        JOIN sku_item si ON si.sku_id = s.id
+        JOIN sku_item_info sii ON sii.id = si.item_id
+        WHERE s.id = #{channelSkuId}
+        ORDER BY si.sort_no, si.id
+    </select>
+
+</mapper>

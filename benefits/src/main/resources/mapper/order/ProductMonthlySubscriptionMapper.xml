@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.order.mapper.ProductMonthlySubscriptionMapper">
+
+    <select id="selectByMobileAndGoodsId"
+            resultType="com.xunwei.benefits.modules.order.entity.ProductMonthlySubscription">
+        SELECT id, mobile, goods_id, first_order_time, last_order_time, continuous_months,
+               user_type, status, create_time, update_time
+        FROM product_monthly_subscription
+        WHERE mobile = #{mobile}
+          AND goods_id = #{goodsId}
+          AND status = 1
+        LIMIT 1
+    </select>
+
+    <update id="renewSubscription">
+        UPDATE product_monthly_subscription
+        SET continuous_months = #{continuousMonths},
+            last_order_time = NOW(),
+            user_type = 2,
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

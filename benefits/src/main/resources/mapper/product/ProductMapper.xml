@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.product.mapper.ProductMapper">
+
+    <select id="selectBySku" resultType="com.xunwei.benefits.modules.product.entity.Product">
+        SELECT id, name, sku, channel_id, list_price, cost_price, settlement_type, supplier_sku,
+               description, status, created_at, updated_at, settlement_price, has_del,
+               product_type, usage_instructions
+        FROM products
+        WHERE sku = #{sku}
+        LIMIT 1
+    </select>
+
+</mapper>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.tuiliu.mapper.TuiliuChannelMapper">
+
+    <select id="selectByAppId" resultType="com.xunwei.benefits.modules.tuiliu.entity.TuiliuChannel">
+        SELECT id, channel_name, app_id, app_secret, callback_url, status, sign_timeout,
+               max_retry_count, remark, create_time, update_time, is_delete
+        FROM tuiliu_channel
+        WHERE app_id = #{appId}
+          AND status = 1
+          AND is_delete = 0
+        LIMIT 1
+    </select>
+
+</mapper>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.tuiliu.mapper.TuiliuReportMapper">
+
+    <sql id="Base_Column_List">
+        id, channel_id, sku, flow_id, phone, push_time, receive_time, is_ordered, check_time,
+        callback_status, callback_time, callback_retry_count, error_message,
+        create_time, update_time, is_delete
+    </sql>
+
+    <select id="selectByFlowIdAndPhone" resultType="com.xunwei.benefits.modules.tuiliu.entity.TuiliuReport">
+        SELECT <include refid="Base_Column_List"/>
+        FROM tuiliu_report
+        WHERE flow_id = #{flowId}
+          AND phone = #{phone}
+          AND is_delete = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectExistingKeys" resultType="com.xunwei.benefits.modules.tuiliu.entity.TuiliuReport">
+        SELECT flow_id, phone
+        FROM tuiliu_report
+        WHERE channel_id = #{channelId}
+          AND is_delete = 0
+          AND flow_id IN
+        <foreach collection="flowIds" item="fid" open="(" separator="," close=")">
+            #{fid}
+        </foreach>
+          AND phone IN
+        <foreach collection="phones" item="p" open="(" separator="," close=")">
+            #{p}
+        </foreach>
+    </select>
+
+    <select id="selectPendingCheck" resultType="com.xunwei.benefits.modules.tuiliu.entity.TuiliuReport">
+        SELECT <include refid="Base_Column_List"/>
+        FROM tuiliu_report
+        WHERE push_time &gt;= #{startDate}
+          AND push_time &lt;= #{endDate}
+          AND is_ordered IS NULL
+          AND is_delete = 0
+    </select>
+
+    <select id="selectPendingCallback" resultType="com.xunwei.benefits.modules.tuiliu.entity.TuiliuReport">
+        SELECT <include refid="Base_Column_List"/>
+        FROM tuiliu_report
+        WHERE is_ordered IS NOT NULL
+          AND callback_status = 0
+          AND is_delete = 0
+        ORDER BY id ASC
+        <if test="limit != null">
+            LIMIT #{limit}
+        </if>
+    </select>
+
+</mapper>

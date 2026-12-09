@@ -1,0 +1,70 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  cloud:
+    gateway:
+      # 不使用服务发现，路由直接写死下游地址。等出现第二个业务服务再接 Nacos，只需改这里
+      routes:
+        # 兼容旧 context-path：老服务的接口都带 /entitlement 前缀，
+        # 第三方回调地址里已经写死了这个前缀，所以这里裁掉它再转发，
+        # 上线时对方不需要改任何配置。
+        - id: legacy-context-path
+          uri: ${benefits.uri:http://127.0.0.1:8081}
+          predicates:
+            - Path=/entitlement/**
+          filters:
+            - StripPrefix=1
+        # 兼容旧路径：/order /notify /tuiliu 这些保持原样直转，不做前缀裁剪
+        - id: legacy-order
+          uri: ${benefits.uri:http://127.0.0.1:8081}
+          predicates:
+            - Path=/order/**,/notify/**,/manage/**,/tuiliu/**
+        # 新版本入口：统一走 /api 前缀，网关裁掉 /api 后转发
+        - id: api-benefits
+          uri: ${benefits.uri:http://127.0.0.1:8081}
+          predicates:
+            - Path=/api/**
+          filters:
+            - StripPrefix=1
+        # 健康检查与管理端点
+        - id: benefits-actuator
+          uri: ${benefits.uri:http://127.0.0.1:8081}
+          predicates:
+            - Path=/actuator/**
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 30s
+
+gateway:
+  auth:
+    # 开发期先关掉，上线前改 true 并配置 token
+    enabled: false
+    token: ""
+  white-list:
+    paths:
+      # 渠道回调、健康检查不需要凭证
+      - /actuator/**
+      - /order/**
+      - /notify/**
+      - /tuiliu/**
+      - /manage/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.xunwei.gateway: info
+    org.springframework.cloud.gateway: warn

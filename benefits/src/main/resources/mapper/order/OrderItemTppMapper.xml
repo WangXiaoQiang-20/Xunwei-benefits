@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.order.mapper.OrderItemTppMapper">
+
+    <select id="selectBySubOutTradeSn" resultType="com.xunwei.benefits.modules.order.entity.OrderItemTpp">
+        SELECT id, out_trade_sn, sub_out_trade_sn, channel_id, reward_title, reward_type,
+               cost_price, reward_count, reward_unit, gmt_expire, create_time, update_time, is_delete
+        FROM order_item_tpp
+        WHERE sub_out_trade_sn = #{subOutTradeSn}
+    </select>
+
+</mapper>

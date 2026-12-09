@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.order.mapper.OrderInfoMapper">
+
+    <sql id="Base_Column_List">
+        id, out_trade_sn, out_trade_date, mobile, channel_id, channel_sku, channel_sku_name,
+        count, item_num, delivery_num, status, province_id, amount, expire_limit, expire_date,
+        order_code, order_biz_type, original_out_order_sn, create_time, update_time, is_delete
+    </sql>
+
+    <select id="selectByChannelAndOutTradeSn" resultType="com.xunwei.benefits.modules.order.entity.OrderInfo">
+        SELECT <include refid="Base_Column_List"/>
+        FROM order_info
+        WHERE out_trade_sn = #{outTradeSn}
+        <if test="channelId != null">
+            AND channel_id = #{channelId}
+        </if>
+        LIMIT 1
+    </select>
+
+    <select id="existsByChannelAndOutTradeSn" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM order_info
+            WHERE out_trade_sn = #{outTradeSn}
+            <if test="channelId != null">
+                AND channel_id = #{channelId}
+            </if>
+        )
+    </select>
+
+    <select id="countByChannelSkuAndAccount" resultType="int">
+        SELECT COUNT(DISTINCT oi.id)
+        FROM order_info oi
+        INNER JOIN order_item oit ON oit.out_trade_sn = oi.out_trade_sn
+        WHERE oi.channel_sku = #{channelSku}
+          AND oit.recharge_account = #{rechargeAccount}
+    </select>
+
+    <select id="existsOrder" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM order_info
+            WHERE channel_sku = #{channelSku}
+              AND mobile = #{mobile}
+              <if test="channelId != null">
+                  AND channel_id = #{channelId}
+              </if>
+            LIMIT 1
+        )
+    </select>
+
+    <select id="existsOrderInTimeRange" resultType="boolean">
+        SELECT EXISTS(
+        SELECT 1 FROM order_info
+        WHERE channel_sku = #{channelSku}
+        AND mobile = #{mobile}
+        <if test="startTime != null and endTime != null">
+            AND create_time &gt;= #{startTime}
+            AND create_time &lt;= #{endTime}
+        </if>
+        LIMIT 1
+        )
+    </select>
+
+
+    <select id="selectMonthlyBySkuInAndMobile" resultType="com.xunwei.benefits.modules.order.entity.OrderInfo">
+        SELECT <include refid="Base_Column_List"/>
+        FROM order_info
+        WHERE mobile = #{mobile}
+          AND channel_sku IN
+        <foreach collection="skuList" item="sku" open="(" separator="," close=")">
+            #{sku}
+        </foreach>
+          AND status IN
+        <foreach collection="statusList" item="st" open="(" separator="," close=")">
+            #{st}
+        </foreach>
+          AND create_time &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01 00:00:00')
+          AND create_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01 00:00:00'), INTERVAL 1 MONTH)
+    </select>
+
+    <update id="increaseDeliveryNum">
+        UPDATE order_info
+        SET delivery_num = delivery_num + 1,
+            update_time = NOW()
+        WHERE out_trade_sn = #{outTradeSn}
+          AND channel_id = #{channelId}
+    </update>
+
+    <update id="updateItemNum">
+        UPDATE order_info
+        SET item_num = #{itemNum},
+            update_time = NOW()
+        WHERE out_trade_sn = #{outTradeSn}
+          AND channel_id = #{channelId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE order_info
+        SET status = #{status},
+            update_time = NOW()
+        WHERE out_trade_sn = #{outTradeSn}
+          AND channel_id = #{channelId}
+    </update>
+
+</mapper>

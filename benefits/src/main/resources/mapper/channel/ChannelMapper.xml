@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xunwei.benefits.modules.channel.mapper.ChannelMapper">
+
+    <select id="selectByAppId" resultType="com.xunwei.benefits.common.vo.ChannelInfoVo">
+        SELECT channel_no AS id,
+               channel_no AS app_id,
+               channel_name AS app_name,
+               private_key,
+               public_key,
+               status
+        FROM channel
+        WHERE channel_no = #{appId}
+        LIMIT 1
+    </select>
+
+</mapper>
