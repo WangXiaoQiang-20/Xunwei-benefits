@@ -2,10 +2,14 @@ package com.xunwei.benefits.modules.order.controller;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.xunwei.benefits.common.log.LogUtil;
+import com.xunwei.benefits.modules.order.dto.OrderCancelRequest;
 import com.xunwei.benefits.modules.order.dto.ResendSmsRequest;
 import com.xunwei.common.result.ApiResponse;
 import com.xunwei.benefits.common.dto.CreateOrderRequest;
 import com.xunwei.benefits.common.enums.ChannelStatusEnum;
+import com.xunwei.benefits.common.enums.CreateOrderOnlySmsResultEnum;
+import com.xunwei.benefits.common.enums.ResendOrderResultEnum;
+import com.xunwei.benefits.common.enums.ResendSmsResultEnum;
 import com.xunwei.common.result.ResultCodeEnum;
 import com.xunwei.benefits.common.util.EntitlementSignUtil;
 import com.xunwei.benefits.common.util.ssl.SafeUtils;
@@ -79,16 +83,18 @@ public class OrderController {
                 channelSku, count, provinceId, account);
     }
 
-
-
     /**
      * 补发短信。
+     * <p>
+     * 短信提醒功能，无账号、多账号、成功订单可重发短信。
+     * data 为 {@link ResendSmsResultEnum} 枚举名，前端据此决定提示内容；msg 为服务端默认文案。
      */
     @PostMapping("/resendSms")
-    public ApiResponse<Void> resendSms(@RequestBody ResendSmsRequest param) {
-        return orderService.resendSms(param.getOutTradeSn());
+    public ApiResponse<ResendSmsResultEnum> resendSms(@RequestBody ResendSmsRequest param) {
+        ResendSmsResultEnum result = orderService.resendSms(param.getOutTradeSn());
+        log.info("补发短信结果 sn={} result={}", param.getOutTradeSn(), result);
+        return ApiResponse.of(result.getResultCode(), result.getMsg(), result);
     }
-
 
     /**
      * 权益后台创建订单。
@@ -105,33 +111,45 @@ public class OrderController {
     }
 
     /**
-     * 权益后台任务订单补发。
+     * 补发淘票票订单
+     * 状态：3 作废 4补发 5超限 时才能补发
+     * <p>
+     * originalOutOrderSn 为原订单号，outTradeSn 为本次补发的新订单号。
+     * data 为 {@link ResendOrderResultEnum} 枚举名，前端据此决定提示内容；msg 为服务端默认文案。
      */
     @PostMapping("/resendOrder")
-    public ApiResponse<Void> resendOrder(@RequestParam String outTradeSn) {
-        log.info("订单补发 sn={}", outTradeSn);
-        orderService.resendOrder(outTradeSn);
-        return ApiResponse.ok();
+    public ApiResponse<ResendOrderResultEnum> resendOrder(@RequestBody CreateOrderRequest request) {
+        log.info("补发淘票票订单 sn={}", request.getOutTradeSn());
+        //验签
+        if (!EntitlementSignUtil.verifySignature(request.getParams())) {
+            return ApiResponse.fail(ResultCodeEnum.UNAUTHORIZED);
+        }
+        ResendOrderResultEnum result = orderService.resendOrder(request);
+        log.info("补发淘票票订单结果 sn={} result={}", request.getOutTradeSn(), result);
+        return ApiResponse.of(result.getResultCode(), result.getMsg(), result);
     }
 
     /**
      * 只发短信不发货（淘票票专用）。
+     * <p>
+     * data 为 {@link CreateOrderOnlySmsResultEnum} 枚举名，前端据此决定提示内容；msg 为服务端默认文案。
      */
     @PostMapping("/createOrderOnlySms")
-    public ApiResponse<OrderInfo> createOrderOnlySms(@RequestBody CreateOrderRequest request) {
+    public ApiResponse<CreateOrderOnlySmsResultEnum> createOrderOnlySms(@RequestBody CreateOrderRequest request) {
         log.info("只发短信请求 sn={} mobile={}", request.getOutTradeSn(), LogUtil.maskMobile(request.getMobile()));
-        return orderService.createOrderOnlySms(request);
+        CreateOrderOnlySmsResultEnum result = orderService.createOrderOnlySms(request);
+        log.info("只发短信结果 sn={} result={}", request.getOutTradeSn(), result);
+        return ApiResponse.of(result.getResultCode(), result.getMsg(), result);
     }
 
     /**
      * 订单撤销。
      */
     @PostMapping("/orderCancel")
-    public ApiResponse<Void> orderCancel(@RequestBody JSONObject param) {
-        log.info("订单撤销 sn={} subSn={}", param.getString("outTradeSn"), param.getString("subOutTradeSn"));
-        return orderService.orderCancel(param.getString("outTradeSn"), param.getString("subOutTradeSn"));
+    public ApiResponse<Void> orderCancel(@RequestBody OrderCancelRequest request) {
+        log.info("订单撤销 sn={} subSn={}", request.getOutTradeSn(), request.getSubOutTradeSn());
+        return orderService.orderCancel(request);
     }
-
 
 
     /**

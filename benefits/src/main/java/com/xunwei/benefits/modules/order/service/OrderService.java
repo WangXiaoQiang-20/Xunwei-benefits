@@ -15,6 +15,7 @@ import com.xunwei.benefits.common.vo.AliAccountVO;
 import com.xunwei.benefits.common.vo.ChannelInfoVo;
 import com.xunwei.benefits.common.vo.ChannelSkuVo;
 import com.xunwei.benefits.modules.channel.service.ChannelService;
+import com.xunwei.benefits.modules.order.dto.OrderCancelRequest;
 import com.xunwei.benefits.modules.order.entity.OrderInfo;
 import com.xunwei.benefits.modules.order.entity.OrderItem;
 import com.xunwei.benefits.modules.order.mapper.OrderInfoMapper;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 订单主流程：下单、补发、取消、重发短信。
@@ -57,6 +59,14 @@ public class OrderService {
      */
     private static final int PRODUCT_TYPE_MONTHLY = 2;
 
+    /**
+     * 允许补发的订单状态：3 作废、4 已补发、5 数量超限
+     */
+    private static final Set<Integer> RESENDABLE_STATUS = Set.of(
+            OrderStatusEnum.ORDER_STATUS_CANCELLATION.getCode(),
+            OrderStatusEnum.ORDER_STATUS_REFUND.getCode(),
+            OrderStatusEnum.ORDER_STATUS_LIMIT_COUNT.getCode());
+
     private final ChannelService channelService;
     private final OrderDeliveryService orderDeliveryService;
     private final SmsService smsService;
@@ -73,8 +83,8 @@ public class OrderService {
     @CostLog("渠道下单")
     @Transactional(rollbackFor = Exception.class)
     public ApiResponse<JSONObject> createOrder(String outTradeSn, String outTradeDate, String mobile,
-                                              ChannelInfoVo channel, String skuCode, Integer count,
-                                              Integer provinceId, String account) {
+                                               ChannelInfoVo channel, String skuCode, Integer count,
+                                               Integer provinceId, String account) {
         log.info("下单开始 sn={} channel={} sku={}", outTradeSn, channel.getId(), skuCode);
 
         ChannelSkuVo channelSku = channelService.channelSku(skuCode, channel.getId(), "0");
@@ -90,7 +100,7 @@ public class OrderService {
         }
 
         OrderInfo order = initOrder(outTradeSn, outTradeDate, channel, mobile, provinceId, skuCode,
-                channelSku.getSkuName(), count, null, null,OrderStatusEnum.ORDER_STATUS_INIT);
+                channelSku.getSkuName(), count, null, null, OrderStatusEnum.ORDER_STATUS_INIT);
         if (order == null) {
             log.error("订单落库失败 sn={} channel={}", outTradeSn, channel.getId());
             return ApiResponse.fail(ResultCodeEnum.FAIL, "订单初始化失败");
@@ -165,7 +175,7 @@ public class OrderService {
                 DateUtils.formatLocalDateTime(request.getOutTradeDate()),
                 channel, request.getMobile(), request.getProvinceId(), request.getChannelSku(),
                 channelSku.getSkuName(), request.getCount(),
-                request.getOrderBizType(), request.getOriginalOutOrderSn(),OrderStatusEnum.ORDER_STATUS_INIT);
+                request.getOrderBizType(), request.getOriginalOutOrderSn(), OrderStatusEnum.ORDER_STATUS_INIT);
         if (order == null) {
             log.error("订单落库失败 sn={} channel={}", request.getOutTradeSn(), channel.getId());
             return ApiResponse.fail(ResultCodeEnum.FAIL, "订单初始化失败");
@@ -185,43 +195,43 @@ public class OrderService {
      * 只发短信，不实际发券。淘票票专用（skuType=1）。
      */
     @CostLog("只发短信下单")
-    public ApiResponse<OrderInfo> createOrderOnlySms(CreateOrderRequest request) {
+    public CreateOrderOnlySmsResultEnum createOrderOnlySms(CreateOrderRequest request) {
         log.info("短信下单开始 sn={} sku={}", request.getOutTradeSn(), request.getChannelSku());
 
         ChannelInfoVo channel = channelService.channelByAppId(request.getAppId());
         if (channel == null) {
             log.warn("渠道不存在 appId={} sn={}", request.getAppId(), request.getOutTradeSn());
-            return ApiResponse.fail(ResultCodeEnum.CHANNEL_NOT_FOUND);
+            return CreateOrderOnlySmsResultEnum.CHANNEL_NOT_FOUND;
         }
         if (channel.getStatus().equals(ChannelStatusEnum.DISABLED.getCode())) {
             log.warn("渠道已停用 channel={} appId={}", channel.getId(), request.getAppId());
-            return ApiResponse.fail(ResultCodeEnum.CHANNEL_DISABLED);
+            return CreateOrderOnlySmsResultEnum.CHANNEL_DISABLED;
         }
         ChannelSkuVo channelSku = channelService.channelSku(
                 request.getChannelSku(), channel.getId(), "0");
         if (channelSku == null) {
             log.warn("渠道商品不存在 channel={} sku={}", channel.getId(), request.getChannelSku());
-            return ApiResponse.fail(ResultCodeEnum.SKU_NOT_FOUND);
+            return CreateOrderOnlySmsResultEnum.SKU_NOT_FOUND;
         }
 
         OrderInfo existed = orderInfoMapper.selectByChannelAndOutTradeSn(channel.getId(), request.getOutTradeSn());
         if (existed != null) {
             log.info("重复下单 sn={} status={}", request.getOutTradeSn(), existed.getStatus());
-            return ApiResponse.ok(existed);
+            return CreateOrderOnlySmsResultEnum.ORDER_ALREADY_EXISTS;
         }
         if (channelSku.getSkuType() == null || channelSku.getSkuType() != SkuTypeEnum.TPP.getCode()) {
             log.warn("商品类型不符 sku={} type={}", channelSku.getSku(), channelSku.getSkuType());
-            return ApiResponse.fail(ResultCodeEnum.PARAMS_ERROR, "商品类型不符");
+            return CreateOrderOnlySmsResultEnum.SKU_TYPE_NOT_TPP;
         }
 
         OrderInfo order = initOrder(request.getOutTradeSn(),
                 DateUtils.formatLocalDateTime(request.getOutTradeDate()),
                 channel, request.getMobile(), request.getProvinceId(), request.getChannelSku(),
                 channelSku.getSkuName(), request.getCount(),
-                request.getOrderBizType(), request.getOriginalOutOrderSn(),OrderStatusEnum.ORDER_STATUS_INCOMPLETE);
+                request.getOrderBizType(), request.getOriginalOutOrderSn(), OrderStatusEnum.ORDER_STATUS_INCOMPLETE);
         if (order == null) {
             log.error("订单落库失败 sn={} channel={}", request.getOutTradeSn(), channel.getId());
-            return ApiResponse.fail(ResultCodeEnum.FAIL, "订单初始化失败");
+            return CreateOrderOnlySmsResultEnum.ORDER_INIT_FAILED;
         }
 
         try {
@@ -231,49 +241,83 @@ public class OrderService {
             log.error("短信发送异常 sn={}", request.getOutTradeSn(), e);
         }
         log.info("短信下单完成 sn={} orderCode={}", order.getOutTradeSn(), order.getOrderCode());
-        return ApiResponse.ok(order);
+        return CreateOrderOnlySmsResultEnum.SMS_SENT;
     }
 
     /**
+     * 补发淘票票订单
+     * 状态：3 作废 4补发 5超限 时才能补发
      * 补发订单：只在手机号有且仅有一个账号时自动补发，多账号需要人工指定。
+     * <p>
+     * originalOutOrderSn 是原订单号，手机号、SKU、数量等补发信息都取自原订单；
+     * outTradeSn 是本次补发的新订单号，落库时新订单通过 original_out_order_sn 关联原订单。
      */
-    @CostLog("订单补发")
-    public void resendOrder(String outTradeSn) {
-        log.info("补发开始 sn={}", outTradeSn);
-        OrderInfo order = orderInfoMapper.selectByChannelAndOutTradeSn(null, outTradeSn);
+    @CostLog("补发淘票票订单")
+    public ResendOrderResultEnum resendOrder(CreateOrderRequest request) {
+        log.info("补发淘票票订单 sn={} originalSn={}", request.getOutTradeSn(), request.getOriginalOutOrderSn());
+        OrderInfo order = orderInfoMapper.selectByChannelAndOutTradeSn(null, request.getOriginalOutOrderSn());
         if (order == null) {
-            log.warn("订单不存在 sn={}", outTradeSn);
-            return;
+            log.warn("补发淘票票订单-原订单不存在 sn={} originalSn={}",
+                    request.getOutTradeSn(), request.getOriginalOutOrderSn());
+            return ResendOrderResultEnum.ORDER_NOT_FOUND;
+        }
+        if (!RESENDABLE_STATUS.contains(order.getStatus())) {
+            log.warn("补发淘票票订单-状态不符 sn={} originalSn={} status={}",
+                    request.getOutTradeSn(), request.getOriginalOutOrderSn(), order.getStatus());
+            return ResendOrderResultEnum.STATUS_NOT_ALLOW;
+        }
+
+        OrderInfo bfOrder = orderInfoMapper.selectByChannelAndOutTradeSn(null, request.getOutTradeSn());
+        if (bfOrder != null) {
+            log.warn("补发淘票票订单-补发订单已存在 sn={} originalSn={}",
+                    request.getOutTradeSn(), request.getOriginalOutOrderSn());
+            return ResendOrderResultEnum.ORDER_ALREADY_EXISTS;
         }
         ChannelSkuVo channelSku = channelService.channelSku(
                 order.getChannelSku(), order.getChannelId(), "0");
         if (channelSku == null) {
-            log.warn("渠道商品不存在 sn={} sku={} channel={}", outTradeSn, order.getChannelSku(), order.getChannelId());
-            return;
+            log.warn("渠道商品不存在 sn={} sku={} channel={}", request.getOutTradeSn(), order.getChannelSku(), order.getChannelId());
+            return ResendOrderResultEnum.SKU_NOT_FOUND;
         }
-        log.info("补发发货 sn={} type={} status={}", outTradeSn, channelSku.getSkuType(), order.getStatus());
+        ChannelInfoVo channel = channelService.channelByAppId(request.getAppId());
+        if (channel == null) {
+            log.warn("渠道不存在 appId={} sn={}", request.getAppId(), request.getOutTradeSn());
+            return ResendOrderResultEnum.CHANNEL_NOT_FOUND;
+        }
+        // init order
+        order = initOrder(request.getOutTradeSn(),
+                DateUtils.formatLocalDateTime(request.getOutTradeDate()),
+                channel, order.getMobile(), order.getProvinceId(), order.getChannelSku(),
+                channelSku.getSkuName(), order.getCount(),
+                request.getOrderBizType(), request.getOriginalOutOrderSn(), OrderStatusEnum.ORDER_STATUS_INCOMPLETE);
+        if (order == null) {
+            log.error("补发订单-订单初始化失败 sn={}", request.getOutTradeSn());
+            return ResendOrderResultEnum.ORDER_INIT_FAILED;
+        }
+
         boolean delivered = orderDeliveryService.delivery(order, channelSku, null);
-        log.info("补发完成 sn={} ok={}", outTradeSn, delivered);
+        log.info("补发结束 sn={} delivered={}", request.getOutTradeSn(), delivered);
+        return delivered ? ResendOrderResultEnum.RESEND_SUCCESS : ResendOrderResultEnum.DELIVERY_FAILED;
     }
 
     /**
      * 重发短信。
      */
     @CostLog("重发短信")
-    public ApiResponse<Void> resendSms(String outTradeSn) {
+    public ResendSmsResultEnum resendSms(String outTradeSn) {
         log.info("重发短信 开始 sn={}", outTradeSn);
 
         OrderInfo order = orderInfoMapper.selectByChannelAndOutTradeSn(null, outTradeSn);
         if (order == null) {
             log.warn("重发短信 订单不存在 sn={}", outTradeSn);
-            return ApiResponse.fail(ResultCodeEnum.FAIL, "订单不存在");
+            return ResendSmsResultEnum.ORDER_NOT_FOUND;
         }
 
         ChannelSkuVo channelSku = channelService.channelSku(
                 order.getChannelSku(), order.getChannelId(), "0");
         if (channelSku == null) {
             log.warn("重发短信 渠道商品不存在 sn={} sku={}", outTradeSn, order.getChannelSku());
-            return ApiResponse.fail(ResultCodeEnum.FAIL, "渠道商品不存在");
+            return ResendSmsResultEnum.SKU_NOT_FOUND;
         }
 
         Integer status = order.getStatus();
@@ -298,24 +342,27 @@ public class OrderService {
                 log.info("重发短信 多账号,sn={} mobile={} type={}",
                         outTradeSn, order.getMobile(), channelSku.getSkuType());
             }
-            return ApiResponse.of(ResultCodeEnum.SUCCESS, "短信已发送", null);
+            return ResendSmsResultEnum.SMS_SENT;
         }
 
         if (Objects.equals(status, OrderStatusEnum.ORDER_STATUS_COMPLETE.getCode())) {
             smsService.sendSuccess(order, channelSku);
             log.info("重发短信 已发货再次提醒,sn={} mobile={} type={}",
                     outTradeSn, order.getMobile(), channelSku.getSkuType());
-            return ApiResponse.of(ResultCodeEnum.SUCCESS, "短信已发送", null);
+            return ResendSmsResultEnum.SMS_SENT;
         }
 
-        return ApiResponse.fail(ResultCodeEnum.FAIL, "订单状态不符，短信未发送");
+        log.warn("重发短信 状态不符 sn={} status={}", outTradeSn, status);
+        return ResendSmsResultEnum.STATUS_NOT_ALLOW;
     }
 
     /**
      * 订单撤销，只处理大麦券。
      */
     @CostLog("订单撤销")
-    public ApiResponse<Void> orderCancel(String outTradeSn, String subOutTradeSn) {
+    public ApiResponse<Void> orderCancel(OrderCancelRequest request) {
+        String outTradeSn = request.getOutTradeSn();
+        String subOutTradeSn = request.getSubOutTradeSn();
         log.info("撤销开始 sn={} subSn={}", outTradeSn, subOutTradeSn);
         List<OrderItem> items = orderItemMapper.selectByOutTradeSn(null, outTradeSn, subOutTradeSn);
         if (items == null || items.isEmpty()) {
