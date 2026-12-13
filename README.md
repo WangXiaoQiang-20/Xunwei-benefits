@@ -20,13 +20,13 @@ xunwei-benefits
     └── src/main/java/com/xunwei/benefits/
         ├── common/         异常、枚举、DTO/VO、工具
         ├── config/         中间件装配
-        ├── client/         出站 Feign（yjf-order、channel-order）
+        ├── client/         出站 Feign（channel-order，电信行权回传）
         ├── common/mq/      消息通道（RocketMQ / 本地线程池双实现）
         └── modules/        按业务垂直切分
             ├── order/      订单：controller、service、mapper、entity、consumer
             ├── benefit/    阿里权益：账户查询、核销回调
             ├── channel/    渠道与渠道商品
-            ├── product/    产品与第三方产品池
+            ├── product/    SKU 与发货明细查询
             └── tuiliu/     推流上报
 ```
 
@@ -120,7 +120,7 @@ mvn install:install-file \
 | `[订单]` | 下单、补发、撤销、订单查询 |
 | `[发货]` | 账号匹配、子订单展开、发码 |
 | `[短信]` | 模板选择、短链、发送 |
-| `[渠道]` | yjf-order 跨服务查询 |
+| `[渠道]` | 渠道、渠道商品、发货 SKU 查询（本地库） |
 | `[核销]` | 阿里权益核销回调 |
 | `[推流]` | 推流上报 |
 | `[MQ]` | 生产、消费、本地降级 |
@@ -176,7 +176,7 @@ mvn install:install-file \
 |---|---|
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | 数据库 |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Redis |
-| `YJF_ORDER_URL` / `CHANNEL_ORDER_URL` | 下游服务地址 |
+| `CHANNEL_ORDER_URL` | channel-order 地址（电信行权回传） |
 | `MQ_ENABLED` | 是否启用 RocketMQ，默认 `false` |
 | `SMS_USERNAME` / `SMS_PASSWORD` | 短信平台账号 |
 | `ALI_APP_KEY` / `ALI_APP_SECRET` / `ALI_API_GATEWAY` | 阿里侧接口配置 |
@@ -184,5 +184,5 @@ mvn install:install-file \
 
 ## 待补齐
 
-- 河南移动、河北移动回调：旧实现是独立异步 service，报文格式依赖对接方确认，本次只预留了 MQ tag，未迁移具体逻辑。
+- 河南移动、河北移动回调：旧实现是独立异步 service，报文格式依赖对接方确认，本次只预留了 MQ tag，未迁移具体逻辑。`ChannelOrderClient` 里原先预留的 3 个回传方法因无调用点已删除，接入时按对接方报文补回。
 - 旧工程未迁移的接口：`ActivityController`、`ShaanxiMobileController`、`ThirdPartyProductPoolController`、`TppWebController`、`OrderInfoController`、`TaskController`（定时任务按要求不做）。

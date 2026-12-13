@@ -36,18 +36,6 @@
           AND oit.recharge_account = #{rechargeAccount}
     </select>
 
-    <select id="existsOrder" resultType="boolean">
-        SELECT EXISTS(
-            SELECT 1 FROM order_info
-            WHERE channel_sku = #{channelSku}
-              AND mobile = #{mobile}
-              <if test="channelId != null">
-                  AND channel_id = #{channelId}
-              </if>
-            LIMIT 1
-        )
-    </select>
-
     <select id="existsOrderInTimeRange" resultType="boolean">
         SELECT EXISTS(
         SELECT 1 FROM order_info
@@ -61,22 +49,6 @@
         )
     </select>
 
-
-    <select id="selectMonthlyBySkuInAndMobile" resultType="com.xunwei.benefits.modules.order.entity.OrderInfo">
-        SELECT <include refid="Base_Column_List"/>
-        FROM order_info
-        WHERE mobile = #{mobile}
-          AND channel_sku IN
-        <foreach collection="skuList" item="sku" open="(" separator="," close=")">
-            #{sku}
-        </foreach>
-          AND status IN
-        <foreach collection="statusList" item="st" open="(" separator="," close=")">
-            #{st}
-        </foreach>
-          AND create_time &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01 00:00:00')
-          AND create_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01 00:00:00'), INTERVAL 1 MONTH)
-    </select>
 
     <update id="increaseDeliveryNum">
         UPDATE order_info

@@ -5,8 +5,6 @@ import com.xunwei.benefits.modules.order.entity.OrderInfo;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
-
 /**
  * 主订单 Mapper。
  * <p>
@@ -32,22 +30,12 @@ public interface OrderInfoMapper extends BaseMapper<OrderInfo> {
                                     @Param("rechargeAccount") String rechargeAccount);
 
     /**
-     * 判断该手机号在该渠道商品下是否已有订单。
+     * 判断该手机号在该渠道商品下、指定时间区间内是否已有订单。
      */
-    boolean existsOrder(@Param("channelId") Long channelId,
-                        @Param("channelSku") String channelSku,
-                        @Param("mobile") String mobile);
-
     boolean existsOrderInTimeRange(@Param("channelSku") String channelSku,
                                    @Param("mobile") String mobile,
                                    @Param("startTime") String startTime,
                                    @Param("endTime") String endTime);
-    /**
-     * 查询当月、指定渠道商品集合、指定状态集合的订单。
-     */
-    List<OrderInfo> selectMonthlyBySkuInAndMobile(@Param("skuList") List<String> skuList,
-                                                  @Param("mobile") String mobile,
-                                                  @Param("statusList") List<Integer> statusList);
 
     /**
      * 发码数量 +1。

@@ -67,7 +67,6 @@ mybatis-plus:
 benefits:
   feign:
     # 出站 Feign 走固定地址，不依赖注册中心
-    yjf-order-url: ${YJF_ORDER_URL:http://127.0.0.1:8082}
     channel-order-url: ${CHANNEL_ORDER_URL:http://127.0.0.1:8083}
   mq:
     # 关掉时电信回调降级为本地异步线程执行，没有 RocketMQ 环境也能启动
