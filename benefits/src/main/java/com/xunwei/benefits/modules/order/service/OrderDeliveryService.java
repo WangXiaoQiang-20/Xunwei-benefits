@@ -236,7 +236,7 @@ public class OrderDeliveryService {
                 log.debug("子订单跳过 subSn={} status={}", subOutTradeSn, orderItem.getStatus());
                 continue;
             }
-            if (!issueCoupon(orderItem, account)) {
+            if (!issueCoupon(orderItem)) {
                 flag = false;
             }
         }
@@ -246,7 +246,7 @@ public class OrderDeliveryService {
     /**
      * 调下游发券，成功后写券码明细并更新子订单。
      */
-    private boolean issueCoupon(OrderItem orderItem, JSONObject account) {
+    private boolean issueCoupon(OrderItem orderItem) {
         boolean damai = orderItem.getPartner() != null && orderItem.getPartner() == 9;
 
         TppSpeadInfo speadInfo = speadInfoMapper.selectAvailableBySku(orderItem.getSkuSn());
